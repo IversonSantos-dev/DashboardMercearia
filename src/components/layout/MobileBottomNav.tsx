@@ -12,6 +12,10 @@ import {
 export function MobileBottomNav() {
   const pathname = usePathname();
 
+  if (pathname === "/login") {
+    return null;
+  }
+
   const navItems = [
     {
       name: "Caixa",
@@ -52,6 +56,7 @@ export function MobileBottomNav() {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={item.active ? "page" : undefined}
               className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all select-none relative ${
                 item.active
                   ? "text-blue-600 font-bold"

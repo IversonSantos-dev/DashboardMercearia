@@ -78,7 +78,7 @@ export default function HomePage() {
                 </a>
               </div>
 
-              <div className="flex items-center justify-center sm:justify-start gap-6 pt-4 text-xs font-medium text-slate-500">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-2 pt-4 text-xs font-medium text-slate-500">
                 <span className="flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Mobile First Touch
                 </span>

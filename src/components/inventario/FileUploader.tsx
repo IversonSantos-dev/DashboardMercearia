@@ -83,11 +83,22 @@ export function FileUploader({ onFileSelect, isLoading, disabled }: FileUploader
       />
 
       <div
+        role="button"
+        tabIndex={disabled || isLoading ? -1 : 0}
+        aria-label="Selecionar planilha Modelo P7"
+        aria-disabled={Boolean(disabled || isLoading)}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         onClick={() => !isLoading && !disabled && fileInputRef.current?.click()}
-        className={`relative flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-2xl cursor-pointer transition-all ${
+        onKeyDown={(e) => {
+          if (disabled || isLoading) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            fileInputRef.current?.click();
+          }
+        }}
+        className={`relative flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-2xl cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
           isDragging
             ? "border-emerald-500 bg-emerald-50/50 scale-[1.01]"
             : "border-slate-300 hover:border-emerald-400 bg-white hover:bg-slate-50/50"

@@ -1,17 +1,42 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Store,
   ShoppingCart,
   Package,
   BarChart3,
   LayoutDashboard,
+  LogOut,
+  LogIn,
 } from "lucide-react";
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const isProtectedRoute =
+    pathname.startsWith("/caixa") ||
+    pathname.startsWith("/inventario") ||
+    pathname.startsWith("/financeiro");
+  const isLoginPage = pathname === "/login";
+
+  async function handleLogout() {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await fetch("/api/auth/login", { method: "DELETE" });
+    } catch {
+      // Redirect even if network fails so operator leaves protected screen
+    } finally {
+      setIsLoggingOut(false);
+      router.push("/login");
+      router.refresh();
+    }
+  }
 
   const navItems = [
     {
@@ -79,15 +104,42 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Operational Status (Desktop) */}
-        <div className="hidden lg:flex items-center gap-2 pl-4 border-l border-slate-200">
-          <span className="flex h-2 w-2 relative">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
-          <span className="text-xs font-medium text-slate-600">
-            SQLite WAL Ativo
-          </span>
+        {/* Operational Status & Auth Controls */}
+        <div className="flex items-center gap-3">
+          {!isLoginPage && (
+            <div className="hidden lg:flex items-center gap-2 pl-4 border-l border-slate-200">
+              <span className="flex h-2 w-2 relative">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              <span className="text-xs font-medium text-slate-600">
+                Sistema Online
+              </span>
+            </div>
+          )}
+
+          {isProtectedRoute && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              aria-label="Sair do sistema"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-700 text-xs font-semibold transition-colors disabled:opacity-50"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>{isLoggingOut ? "Saindo..." : "Sair"}</span>
+            </button>
+          )}
+
+          {pathname === "/" && (
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition-colors"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span>Entrar</span>
+            </Link>
+          )}
         </div>
       </div>
     </header>

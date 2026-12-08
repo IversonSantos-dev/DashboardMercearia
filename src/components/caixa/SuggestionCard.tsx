@@ -165,13 +165,20 @@ export function SuggestionCard({
                 ? "text-emerald-600"
                 : deltaCentavos > 0
                 ? "text-amber-600"
-                : "text-amber-600"
+                : "text-sky-600"
             }`}
           >
             {deltaCentavos === 0
               ? "Exato (R$ 0,00)"
-              : `${deltaCentavos > 0 ? "+" : ""}${centavosToBRL(deltaCentavos)}`}
+              : deltaCentavos > 0
+              ? `+${centavosToBRL(deltaCentavos)}`
+              : centavosToBRL(deltaCentavos)}
           </p>
+          {deltaCentavos !== 0 && (
+            <span className="text-[10px] font-semibold text-slate-500">
+              {deltaCentavos > 0 ? "Acima do alvo" : "Abaixo do alvo"}
+            </span>
+          )}
         </div>
       </div>
 
@@ -211,6 +218,7 @@ export function SuggestionCard({
                     <button
                       type="button"
                       onClick={() => onRemoveItem(item.produtoId)}
+                      aria-label={`Remover ${item.discriminacao}`}
                       className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
                       title="Remover"
                     >
@@ -232,6 +240,7 @@ export function SuggestionCard({
                             onUpdateQuantity(item.produtoId, item.quantidadeDebitar - 1)
                           }
                           disabled={item.quantidadeDebitar <= 1}
+                          aria-label={`Diminuir quantidade de ${item.discriminacao}`}
                           className="h-8 w-8 rounded-md bg-white text-slate-800 hover:bg-slate-200 disabled:opacity-40 flex items-center justify-center font-bold text-base shadow-sm transition"
                         >
                           <Minus className="h-3.5 w-3.5" />
@@ -245,6 +254,7 @@ export function SuggestionCard({
                             onUpdateQuantity(item.produtoId, item.quantidadeDebitar + 1)
                           }
                           disabled={item.quantidadeDebitar >= item.quantidadeDisponivel}
+                          aria-label={`Aumentar quantidade de ${item.discriminacao}`}
                           className="h-8 w-8 rounded-md bg-white text-slate-800 hover:bg-slate-200 disabled:opacity-40 flex items-center justify-center font-bold text-base shadow-sm transition"
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -300,6 +310,7 @@ export function SuggestionCard({
                               onUpdateQuantity(item.produtoId, item.quantidadeDebitar - 1)
                             }
                             disabled={item.quantidadeDebitar <= 1}
+                            aria-label={`Diminuir quantidade de ${item.discriminacao}`}
                             className="p-1 rounded bg-white text-slate-700 hover:bg-slate-200 disabled:opacity-40 transition"
                           >
                             <Minus className="h-3 w-3" />
@@ -313,6 +324,7 @@ export function SuggestionCard({
                               onUpdateQuantity(item.produtoId, item.quantidadeDebitar + 1)
                             }
                             disabled={item.quantidadeDebitar >= item.quantidadeDisponivel}
+                            aria-label={`Aumentar quantidade de ${item.discriminacao}`}
                             className="p-1 rounded bg-white text-slate-700 hover:bg-slate-200 disabled:opacity-40 transition"
                           >
                             <Plus className="h-3 w-3" />
@@ -329,6 +341,7 @@ export function SuggestionCard({
                         <button
                           type="button"
                           onClick={() => onRemoveItem(item.produtoId)}
+                          aria-label={`Remover ${item.discriminacao}`}
                           className="text-slate-400 hover:text-red-600 p-1 rounded transition"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -359,7 +372,7 @@ export function SuggestionCard({
       {/* Assisted Proximity Catalog Section */}
       {catalogoProximidade.length > 0 && (
         <div className="border-t border-slate-100 pt-6 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600">
                 Catálogo Assistido (Alternativas por Proximidade)
@@ -368,14 +381,15 @@ export function SuggestionCard({
                 Itens com valor unitário próximo ao alvo para adicionar ou substituir
               </p>
             </div>
-            <div className="relative w-48">
+            <div className="relative w-full sm:w-56">
               <Search className="h-3.5 w-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 value={catalogSearch}
                 onChange={(e) => setCatalogSearch(e.target.value)}
                 placeholder="Filtrar alternativas..."
-                className="w-full pl-8 pr-2.5 py-1 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-500"
+                aria-label="Filtrar alternativas do catálogo"
+                className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-blue-500"
               />
             </div>
           </div>

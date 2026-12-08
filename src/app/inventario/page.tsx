@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft, Package, CheckCircle2, AlertCircle } from "lucide-react";
 import { FileUploader } from "@/components/inventario/FileUploader";
@@ -12,6 +12,7 @@ export default function InventarioPage() {
   const [dryRunData, setDryRunData] = useState<DryRunData | null>(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
   const [isCommitting, setIsCommitting] = useState(false);
+  const committingRef = useRef(false);
   const [commitSuccessMessage, setCommitSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
@@ -49,8 +50,9 @@ export default function InventarioPage() {
 
   // 2. Operator confirms commit -> Execute Real Batch Ingestion
   const handleConfirmImport = async () => {
-    if (!activeFile) return;
+    if (committingRef.current || isCommitting || !activeFile) return;
 
+    committingRef.current = true;
     setIsCommitting(true);
     setErrorMessage(null);
 
@@ -81,6 +83,7 @@ export default function InventarioPage() {
     } catch (err: any) {
       setErrorMessage(err.message || "Erro ao persistir importação no banco.");
     } finally {
+      committingRef.current = false;
       setIsCommitting(false);
     }
   };
@@ -92,7 +95,7 @@ export default function InventarioPage() {
   };
 
   return (
-    <main className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
       {/* Header & Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-4">
         <div>
@@ -174,6 +177,6 @@ export default function InventarioPage() {
       <section>
         <StockTable refreshTrigger={refreshTrigger} />
       </section>
-    </main>
+    </div>
   );
 }

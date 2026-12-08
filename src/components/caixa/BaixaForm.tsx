@@ -4,6 +4,12 @@ import React from "react";
 import { CreditCard, Banknote, Loader2, Sparkles } from "lucide-react";
 import { FormaPagamento } from "./types";
 import { centavosToBRL } from "@/modules/currency";
+import {
+  MAX_MONETARY_CENTAVOS,
+  formatCentavosForInput,
+  normalizeCurrencyInput,
+  parseCurrencyInputToCentavos,
+} from "@/lib/currency-input";
 
 interface BaixaFormProps {
   valorAlvoCentavos: number;
@@ -26,33 +32,35 @@ export function BaixaForm({
   onBuscarSugestao,
   isLoading,
 }: BaixaFormProps) {
-  // Live text input for standard and mobile numerical keyboards
-  const [displayValue, setDisplayValue] = React.useState<string>(() => {
-    return valorAlvoCentavos > 0 ? (valorAlvoCentavos / 100).toFixed(2).replace(".", ",") : "";
-  });
+  // Live text input (reais-to-centavos) for standard and mobile decimal keyboards
+  const [displayValue, setDisplayValue] = React.useState<string>(() =>
+    formatCentavosForInput(valorAlvoCentavos)
+  );
 
-  // Sync display value when valorAlvoCentavos changes externally
+  // Sync display value only when valorAlvoCentavos diverges from current parsed input
+  // (preserves mid-keystroke states like "10", "10," or "10,5" while reflecting quick-adders/resets)
   React.useEffect(() => {
-    if (valorAlvoCentavos === 0) {
-      setDisplayValue("");
-    } else {
-      setDisplayValue((valorAlvoCentavos / 100).toFixed(2).replace(".", ","));
-    }
+    setDisplayValue((prev) => {
+      if (parseCurrencyInputToCentavos(prev) !== valorAlvoCentavos) {
+        return formatCentavosForInput(valorAlvoCentavos);
+      }
+      return prev;
+    });
   }, [valorAlvoCentavos]);
 
   function handleInputChange(e: React.ChangeEvent<HTMLInputElement>) {
-    // Only keep numeric digits from input
-    const rawDigits = e.target.value.replace(/\D/g, "");
-    if (!rawDigits || rawDigits === "0") {
-      setValorAlvoCentavos(0);
-      setDisplayValue("");
+    const result = normalizeCurrencyInput(e.target.value, MAX_MONETARY_CENTAVOS);
+    if (!result.accepted) {
       return;
     }
-    const cents = parseInt(rawDigits, 10);
-    if (cents <= 100_000_000) {
-      setValorAlvoCentavos(cents);
-      setDisplayValue((cents / 100).toFixed(2).replace(".", ","));
-    }
+    setDisplayValue(result.rawText);
+    setValorAlvoCentavos(result.centavos);
+  }
+
+  function handleInputBlur() {
+    setDisplayValue(
+      valorAlvoCentavos > 0 ? formatCentavosForInput(valorAlvoCentavos) : ""
+    );
   }
 
   function handleClear() {
@@ -76,9 +84,9 @@ export function BaixaForm({
   // Denomination Quick Adders
   function addCentavos(add: number) {
     const next = valorAlvoCentavos + add;
-    if (next <= 100_000_000) {
+    if (next <= MAX_MONETARY_CENTAVOS) {
       setValorAlvoCentavos(next);
-      setDisplayValue((next / 100).toFixed(2).replace(".", ","));
+      setDisplayValue(formatCentavosForInput(next));
     }
   }
 
@@ -101,34 +109,49 @@ export function BaixaForm({
 
       {/* Target Value Input (BRL) */}
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+        <label
+          htmlFor="valor-alvo-baixa"
+          className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5"
+        >
           Valor Alvo da Baixa (R$)
         </label>
         <div className="relative">
-          <input
-            type="text"
-            inputMode="numeric"
-            value={displayValue ? `R$ ${displayValue}` : ""}
-            onChange={handleInputChange}
-            onKeyDown={handleCurrencyKeyDown}
-            placeholder="R$ 0,00"
-            className="w-full text-3xl font-extrabold text-blue-900 tracking-tight px-4 py-3 bg-blue-50/50 border-2 border-blue-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white transition-all text-right font-mono"
-          />
-          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-blue-400 uppercase">
-            BRL
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-extrabold text-blue-500 select-none"
+          >
+            R$
           </span>
+          <input
+            id="valor-alvo-baixa"
+            type="text"
+            inputMode="decimal"
+            value={displayValue}
+            onChange={handleInputChange}
+            onBlur={handleInputBlur}
+            onKeyDown={handleCurrencyKeyDown}
+            placeholder="0,00"
+            className="w-full text-3xl font-extrabold text-blue-900 tracking-tight pl-14 pr-4 py-3 bg-blue-50/50 border-2 border-blue-200 rounded-xl focus:outline-none focus:border-blue-600 focus:bg-white transition-all text-right font-mono"
+          />
         </div>
-        <div className="text-[11px] text-slate-400 mt-1 flex justify-between">
-          <span>Digite no teclado ou use os botões rápidos</span>
-          {valorAlvoCentavos > 0 && (
-            <button
-              type="button"
-              onClick={handleClear}
-              className="text-blue-600 hover:underline font-semibold"
-            >
-              Limpar
-            </button>
-          )}
+        <div className="text-[11px] text-slate-500 mt-1.5 flex flex-wrap items-center justify-between gap-2">
+          <span>Ex: digite 10 para R$ 10,00 ou 10,50 para centavos</span>
+          <div className="flex items-center gap-2">
+            {valorAlvoCentavos > 0 && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-bold border border-blue-100">
+                {centavosToBRL(valorAlvoCentavos)}
+              </span>
+            )}
+            {(valorAlvoCentavos > 0 || displayValue !== "") && (
+              <button
+                type="button"
+                onClick={handleClear}
+                className="text-blue-600 hover:underline font-semibold"
+              >
+                Limpar
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Denomination Quick Adders */}

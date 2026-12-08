@@ -1,8 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FileText, Edit3, Check, X, ArrowUpRight, ArrowDownRight, Scale } from "lucide-react";
-import { centavosToBRL, brlToCentavos } from "@/modules/currency";
+import { centavosToBRL } from "@/modules/currency";
+import {
+  formatCentavosForInput,
+  normalizeCurrencyInput,
+  parseCurrencyInputToCentavos,
+} from "@/lib/currency-input";
 
 interface Props {
   mesAno: string;
@@ -25,6 +30,7 @@ export function NotaFiscalCard({
   const [inputValue, setInputValue] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const savingRef = useRef(false);
 
   const coberturaPercentual =
     totalSaidasCentavos > 0
@@ -35,17 +41,33 @@ export function NotaFiscalCard({
   const diferencaBRL = centavosToBRL(Math.abs(diferencaCentavos));
 
   const handleStartEdit = () => {
-    setInputValue(notaFiscalCentavos > 0 ? (notaFiscalCentavos / 100).toFixed(2).replace(".", ",") : "");
+    setInputValue(formatCentavosForInput(notaFiscalCentavos));
     setError(null);
     setIsEditing(true);
   };
 
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const res = normalizeCurrencyInput(e.target.value, Number.MAX_SAFE_INTEGER);
+    if (res.accepted) {
+      setInputValue(res.rawText);
+    }
+  };
+
+  const handleCancel = () => {
+    if (loading) return;
+    setError(null);
+    setIsEditing(false);
+  };
+
   const handleSave = async () => {
+    if (savingRef.current || loading) return;
+    savingRef.current = true;
+
     try {
       setLoading(true);
       setError(null);
 
-      const centavos = brlToCentavos(inputValue);
+      const centavos = parseCurrencyInputToCentavos(inputValue, Number.MAX_SAFE_INTEGER);
       const res = await fetch("/api/financeiro/notas-fiscais", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -65,7 +87,18 @@ export function NotaFiscalCard({
     } catch (err: any) {
       setError(err?.message || "Erro ao atualizar.");
     } finally {
+      savingRef.current = false;
       setLoading(false);
+    }
+  };
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleSave();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      handleCancel();
     }
   };
 
@@ -98,22 +131,29 @@ export function NotaFiscalCard({
         ) : (
           <div className="flex items-center gap-2">
             <div className="relative">
-              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 select-none"
+              >
                 R$
               </span>
               <input
                 type="text"
+                inputMode="decimal"
+                aria-label="Valor da Nota Fiscal"
                 autoFocus
                 value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
+                onChange={handleInputChange}
+                onKeyDown={handleInputKeyDown}
                 placeholder="0,00"
-                className="w-32 pl-8 pr-2.5 py-1 text-sm font-bold border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-36 pl-8 pr-2.5 py-1 text-sm font-bold border border-indigo-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
             <button
               type="button"
               onClick={handleSave}
               disabled={loading}
+              aria-label="Salvar nota fiscal"
               className="p-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors disabled:opacity-50"
               title="Salvar"
             >
@@ -121,8 +161,10 @@ export function NotaFiscalCard({
             </button>
             <button
               type="button"
-              onClick={() => setIsEditing(false)}
-              className="p-1.5 rounded-lg bg-slate-200 text-slate-600 hover:bg-slate-300 transition-colors"
+              onClick={handleCancel}
+              disabled={loading}
+              aria-label="Cancelar edição"
+              className="p-1.5 rounded-lg bg-slate-200 text-slate-600 hover:bg-slate-300 transition-colors disabled:opacity-50"
               title="Cancelar"
             >
               <X className="h-4 w-4" />

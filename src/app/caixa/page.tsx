@@ -163,48 +163,29 @@ export default function CaixaPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 pb-16">
-      {/* Top Bar Navigation (desktop only) */}
-      <header className="border-b border-slate-200 bg-white hidden md:block">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Início
+    <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
+      {/* Compact Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-3">
+        <div>
+          <div className="flex items-center gap-2 text-sm text-slate-500 mb-1">
+            <Link href="/" className="hover:text-blue-600 flex items-center gap-1 transition">
+              <ArrowLeft className="w-4 h-4" /> Início
             </Link>
-            <span className="text-slate-300">|</span>
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
-                <ShoppingCart className="h-5 w-5" />
-              </div>
-              <h1 className="text-lg font-bold text-slate-800">Frente de Caixa (POS)</h1>
-            </div>
+            <span>/</span>
+            <span className="text-slate-800 font-medium">Frente de Caixa</span>
           </div>
-          <div className="flex items-center gap-3 text-xs">
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">
-              ● Sistema Operacional Ativo
-            </span>
-            <Link
-              href="/inventario"
-              className="text-slate-600 hover:text-blue-600 font-medium transition-colors"
-            >
-              Estoque
-            </Link>
-            <Link
-              href="/financeiro"
-              className="text-slate-600 hover:text-blue-600 font-medium transition-colors"
-            >
-              Livro Caixa
-            </Link>
-          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 flex items-center gap-2.5 tracking-tight">
+            <ShoppingCart className="w-7 h-7 text-blue-600" />
+            Frente de Caixa (POS)
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Informe o valor alvo da venda para calcular automaticamente os itens de baixa no estoque.
+          </p>
         </div>
-      </header>
+      </div>
 
-      {/* Main Container */}
-      <div className="max-w-6xl mx-auto px-4 pt-8">
+      {/* Main Content */}
+      <div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left Column: Input Form (5 cols) */}
           <div className="lg:col-span-5">
@@ -231,7 +212,7 @@ export default function CaixaPage() {
           </div>
 
           {/* Right Column: Suggestion Results & Catalog (7 cols) */}
-          <div className="lg:col-span-7">
+          <div id="sugestao-resultados" className="lg:col-span-7">
             {sugestaoMeta ? (
               <SuggestionCard
                 sugestao={sugestaoMeta}
@@ -276,6 +257,6 @@ export default function CaixaPage() {
         }}
         onResetForm={handleResetForm}
       />
-    </main>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import {
   X,
@@ -48,13 +48,50 @@ export function PreviewModal({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<ExecucaoReceiptUI | null>(null);
   const [copiedId, setCopiedId] = useState(false);
+  const submittingRef = useRef(false);
+
+  const handleNovaVenda = useCallback(() => {
+    setReceipt(null);
+    setObservacoes("");
+    setSubmitError(null);
+    onResetForm();
+    onClose();
+  }, [onResetForm, onClose]);
+
+  const handleClose = useCallback(() => {
+    if (submittingRef.current || isSubmitting) return;
+    setSubmitError(null);
+    if (receipt) {
+      handleNovaVenda();
+      return;
+    }
+    onClose();
+  }, [isSubmitting, receipt, handleNovaVenda, onClose]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSubmitError(null);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        handleClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, handleClose]);
 
   if (!isOpen) return null;
 
   async function handleConfirmarBaixa() {
-    // Trava estrita contra duplo clique
-    if (isSubmitting || itens.length === 0) return;
+    // Trava estrita contra duplo clique (síncrona + estado)
+    if (submittingRef.current || isSubmitting || itens.length === 0) return;
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -86,30 +123,37 @@ export function PreviewModal({
     } catch (err: any) {
       setSubmitError(err.message || "Erro inesperado ao executar baixa.");
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   }
 
   function handleCopyId(id: string) {
-    if (navigator?.clipboard) {
-      navigator.clipboard.writeText(id);
-      setCopiedId(true);
-      setTimeout(() => setCopiedId(false), 2000);
+    try {
+      if (navigator?.clipboard?.writeText) {
+        navigator.clipboard
+          .writeText(id)
+          .then(() => {
+            setCopiedId(true);
+            setTimeout(() => setCopiedId(false), 2000);
+          })
+          .catch(() => {});
+      }
+    } catch {
+      // Ignore clipboard permission errors
     }
-  }
-
-  function handleNovaVenda() {
-    setReceipt(null);
-    setObservacoes("");
-    setSubmitError(null);
-    onResetForm();
-    onClose();
   }
 
   return (
     <div
       role="dialog"
       aria-modal="true"
+      aria-labelledby="preview-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          handleClose();
+        }
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
     >
       <div className="relative w-full max-w-3xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
@@ -120,7 +164,7 @@ export function PreviewModal({
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-800">
+              <h2 id="preview-modal-title" className="text-base font-bold text-slate-800">
                 {receipt ? "Comprovante Fiscal de Baixa" : "Conferência e Confirmação de Baixa"}
               </h2>
               <p className="text-xs text-slate-500">
@@ -132,8 +176,10 @@ export function PreviewModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition"
+            onClick={handleClose}
+            disabled={isSubmitting}
+            aria-label="Fechar janela"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 disabled:opacity-40 transition"
           >
             <X className="h-5 w-5" />
           </button>
@@ -198,7 +244,7 @@ export function PreviewModal({
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
                   Saldo Restante no Estoque
                 </h4>
-                <div className="rounded-xl border border-slate-200 overflow-hidden">
+                <div className="rounded-xl border border-slate-200 overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
                       <tr>
@@ -301,7 +347,7 @@ export function PreviewModal({
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
                   Discriminação dos Itens para Débito
                 </h4>
-                <div className="rounded-xl border border-slate-200 overflow-hidden">
+                <div className="rounded-xl border border-slate-200 overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-200">
                       <tr>
@@ -381,7 +427,7 @@ export function PreviewModal({
         </div>
 
         {/* Modal Footer Actions */}
-        <div className="border-t border-slate-200 px-6 py-4 bg-slate-50 flex items-center justify-between">
+        <div className="border-t border-slate-200 px-6 py-4 bg-slate-50 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2">
           {receipt ? (
             <>
               <button
@@ -389,26 +435,23 @@ export function PreviewModal({
                 onClick={() => {
                   if (typeof window !== "undefined") window.print();
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition"
               >
                 <Printer className="h-4 w-4" />
                 Imprimir Comprovante
               </button>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    handleNovaVenda();
-                    onClose();
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition shadow-sm"
+                  onClick={handleNovaVenda}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition shadow-sm"
                 >
                   <X className="h-4 w-4" />
                   Fechar
                 </button>
                 <Link
                   href={`/financeiro?data=${receipt.dataLancamento}`}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-blue-600 text-xs font-semibold transition"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-blue-600 text-xs font-semibold transition"
                 >
                   <ExternalLink className="h-4 w-4" />
                   Ver no Caixa Diário
@@ -416,7 +459,7 @@ export function PreviewModal({
                 <button
                   type="button"
                   onClick={handleNovaVenda}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm"
                 >
                   <RotateCcw className="h-4 w-4" />
                   Nova Baixa
@@ -427,9 +470,9 @@ export function PreviewModal({
             <>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 disabled={isSubmitting}
-                className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition"
               >
                 Voltar e Ajustar
               </button>
@@ -437,7 +480,7 @@ export function PreviewModal({
                 type="button"
                 disabled={isSubmitting || itens.length === 0}
                 onClick={handleConfirmarBaixa}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold transition shadow-sm"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold transition shadow-sm"
               >
                 {isSubmitting ? (
                   <>

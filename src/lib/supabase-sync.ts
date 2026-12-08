@@ -5,6 +5,11 @@ import { supabase } from '@/lib/supabase';
  * Qualquer lançamento é gravado localmente primeiro (garantindo que o sistema NUNCA trave
  * mesmo sem internet) e replicado em background para o Supabase online.
  */
+function canSyncToSupabase(): boolean {
+  if (!supabase) return false;
+  if (process.env.VITEST || process.env.NODE_ENV === 'test') return false;
+  return true;
+}
 
 export async function syncLancamentoDiarioToSupabase(lancamento: {
   id: string;
@@ -15,7 +20,7 @@ export async function syncLancamentoDiarioToSupabase(lancamento: {
   observacoes?: string | null;
   criadoEm?: Date | string;
 }) {
-  if (!supabase) return;
+  if (!canSyncToSupabase() || !supabase) return;
   try {
     await supabase.from('lancamentos_diarios').upsert({
       id: lancamento.id,
@@ -45,7 +50,7 @@ export async function syncProdutoEstoqueToSupabase(produto: {
   criadoEm?: Date | string;
   atualizadoEm?: Date | string;
 }) {
-  if (!supabase) return;
+  if (!canSyncToSupabase() || !supabase) return;
   try {
     await supabase.from('produtos_estoque').upsert({
       id: produto.id,
@@ -78,7 +83,7 @@ export async function syncHistoricoBaixaToSupabase(baixa: {
   formaPagamento: string;
   dataHora?: Date | string;
 }) {
-  if (!supabase) return;
+  if (!canSyncToSupabase() || !supabase) return;
   try {
     await supabase.from('historico_baixas').upsert({
       id: baixa.id,
@@ -105,7 +110,7 @@ export async function syncNotaFiscalToSupabase(nota: {
   criadoEm?: Date | string;
   atualizadoEm?: Date | string;
 }) {
-  if (!supabase) return;
+  if (!canSyncToSupabase() || !supabase) return;
   try {
     await supabase.from('notas_fiscais_mensais').upsert({
       id: nota.id,
@@ -129,7 +134,7 @@ export async function syncDespesaToSupabase(despesa: {
   dataPagamento?: string | null;
   criadoEm?: Date | string;
 }) {
-  if (!supabase) return;
+  if (!canSyncToSupabase() || !supabase) return;
   try {
     await supabase.from('despesas_mensais').upsert({
       id: despesa.id,
@@ -146,7 +151,7 @@ export async function syncDespesaToSupabase(despesa: {
 }
 
 export async function deleteDespesaFromSupabase(id: string) {
-  if (!supabase) return;
+  if (!canSyncToSupabase() || !supabase) return;
   try {
     await supabase.from('despesas_mensais').delete().eq('id', id);
   } catch (err) {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
@@ -18,11 +19,34 @@ import { DailySalesTable } from "@/components/financeiro/DailySalesTable";
 import { ExpenseModal } from "@/components/financeiro/ExpenseModal";
 import { ExpenseListTable } from "@/components/financeiro/ExpenseListTable";
 
-export default function FinanceiroPage() {
+function getLocalMonthISO(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
+}
+
+function isValidCalendarDateISO(value: string | null): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+function FinanceiroContent() {
+  const searchParams = useSearchParams();
+  const rawDataParam = searchParams.get("data");
+  const validDataParam = isValidCalendarDateISO(rawDataParam) ? rawDataParam : null;
+
   const [currentMonth, setCurrentMonth] = useState<string>(() =>
-    new Date().toISOString().slice(0, 7)
+    validDataParam ? validDataParam.slice(0, 7) : getLocalMonthISO()
   );
-  const [activeTab, setActiveTab] = useState<"mensal" | "diario" | "despesas">("mensal");
+  const [activeTab, setActiveTab] = useState<"mensal" | "diario" | "despesas">(() =>
+    validDataParam ? "diario" : "mensal"
+  );
+  const [initialExpandedDate, setInitialExpandedDate] = useState<string | null>(
+    validDataParam
+  );
   const [consolidation, setConsolidation] = useState<DetailedMonthlyConsolidation | null>(null);
   const [dailySales, setDailySales] = useState<any[]>([]);
   const [expenses, setExpenses] = useState<any[]>([]);
@@ -30,6 +54,14 @@ export default function FinanceiroPage() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (validDataParam) {
+      setCurrentMonth(validDataParam.slice(0, 7));
+      setActiveTab("diario");
+      setInitialExpandedDate(validDataParam);
+    }
+  }, [validDataParam]);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -87,7 +119,7 @@ export default function FinanceiroPage() {
   };
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Header com Navegação de Mês e Ações */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
         <div>
@@ -99,7 +131,7 @@ export default function FinanceiroPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {/* Seletor de Mês */}
           <div className="flex items-center bg-white border border-slate-200 rounded-xl shadow-sm p-1">
             <button
@@ -150,7 +182,7 @@ export default function FinanceiroPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-200 gap-6 text-sm font-semibold">
+      <div className="flex overflow-x-auto whitespace-nowrap border-b border-slate-200 gap-6 text-sm font-semibold">
         <button
           type="button"
           onClick={() => setActiveTab("mensal")}
@@ -230,7 +262,10 @@ export default function FinanceiroPage() {
           )}
 
           {activeTab === "diario" && (
-            <DailySalesTable dias={dailySales} />
+            <DailySalesTable
+              dias={dailySales}
+              initialExpandedDate={initialExpandedDate}
+            />
           )}
 
           {activeTab === "despesas" && (
@@ -249,6 +284,20 @@ export default function FinanceiroPage() {
         onSuccess={fetchData}
         defaultMesAno={currentMonth}
       />
-    </main>
+    </div>
+  );
+}
+
+export default function FinanceiroPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex items-center justify-center">
+          <RefreshCw className="h-8 w-8 animate-spin text-blue-600" />
+        </div>
+      }
+    >
+      <FinanceiroContent />
+    </Suspense>
   );
 }

@@ -118,6 +118,11 @@ export function StockTable({ refreshTrigger }: StockTableProps) {
     setPage(1);
   };
 
+  const getAriaSort = (field: string): "ascending" | "descending" | "none" => {
+    if (sortBy !== field) return "none";
+    return sortOrder === "asc" ? "ascending" : "descending";
+  };
+
   return (
     <div className="w-full bg-white border border-slate-200 rounded-2xl shadow-sm p-6 space-y-6">
       {/* Top Section: Title & High-level Metrics */}
@@ -306,52 +311,57 @@ export function StockTable({ refreshTrigger }: StockTableProps) {
             <table className="w-full text-left text-xs border-collapse">
             <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 font-semibold select-none">
               <tr>
-                <th
-                  onClick={() => handleSort("codigo")}
-                  className="py-3 px-3 cursor-pointer hover:bg-slate-100 transition"
-                >
-                  <div className="flex items-center gap-1">
+                <th aria-sort={getAriaSort("codigo")} className="py-3 px-3">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("codigo")}
+                    className="flex items-center gap-1 font-semibold hover:text-slate-900 transition focus:outline-none focus:underline"
+                  >
                     <span>Código</span>
                     <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                  </div>
+                  </button>
                 </th>
                 <th className="py-3 px-3">Barras</th>
-                <th
-                  onClick={() => handleSort("discriminacao")}
-                  className="py-3 px-3 cursor-pointer hover:bg-slate-100 transition"
-                >
-                  <div className="flex items-center gap-1">
+                <th aria-sort={getAriaSort("discriminacao")} className="py-3 px-3">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("discriminacao")}
+                    className="flex items-center gap-1 font-semibold hover:text-slate-900 transition focus:outline-none focus:underline"
+                  >
                     <span>Discriminação</span>
                     <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                  </div>
+                  </button>
                 </th>
                 <th className="py-3 px-2">Unid</th>
-                <th
-                  onClick={() => handleSort("quantidade")}
-                  className="py-3 px-3 text-right cursor-pointer hover:bg-slate-100 transition"
-                >
-                  <div className="flex items-center justify-end gap-1">
+                <th aria-sort={getAriaSort("quantidade")} className="py-3 px-3 text-right">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("quantidade")}
+                    className="inline-flex items-center justify-end gap-1 w-full font-semibold hover:text-slate-900 transition focus:outline-none focus:underline"
+                  >
                     <span>Estoque</span>
                     <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                  </div>
+                  </button>
                 </th>
-                <th
-                  onClick={() => handleSort("unitarioCentavos")}
-                  className="py-3 px-3 text-right cursor-pointer hover:bg-slate-100 transition"
-                >
-                  <div className="flex items-center justify-end gap-1">
+                <th aria-sort={getAriaSort("unitarioCentavos")} className="py-3 px-3 text-right">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("unitarioCentavos")}
+                    className="inline-flex items-center justify-end gap-1 w-full font-semibold hover:text-slate-900 transition focus:outline-none focus:underline"
+                  >
                     <span>Unitário</span>
                     <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                  </div>
+                  </button>
                 </th>
-                <th
-                  onClick={() => handleSort("totalCentavos")}
-                  className="py-3 px-3 text-right cursor-pointer hover:bg-slate-100 transition"
-                >
-                  <div className="flex items-center justify-end gap-1">
+                <th aria-sort={getAriaSort("totalCentavos")} className="py-3 px-3 text-right">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("totalCentavos")}
+                    className="inline-flex items-center justify-end gap-1 w-full font-semibold hover:text-slate-900 transition focus:outline-none focus:underline"
+                  >
                     <span>Total</span>
                     <ArrowUpDown className="w-3 h-3 text-slate-400" />
-                  </div>
+                  </button>
                 </th>
                 <th className="py-3 px-3 text-center">Status</th>
               </tr>

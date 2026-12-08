@@ -18,12 +18,21 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 export function MonthlyComparisonCard({ data }: Props) {
   const ratioDespesasEntradas =
-    data.totalEntradasCentavos > 0
+    data.totalSaidasCentavos === 0
+      ? 0
+      : data.totalEntradasCentavos > 0
       ? Math.min(
           100,
           Number(((data.totalSaidasCentavos / data.totalEntradasCentavos) * 100).toFixed(1))
         )
       : 100;
+
+  const ratioMessage =
+    data.totalSaidasCentavos === 0
+      ? "Despesas consomem 0% da receita bruta."
+      : data.totalEntradasCentavos === 0
+      ? `Sem receita registrada no período (despesas: ${data.totalSaidasBRL}).`
+      : `Despesas consomem ${ratioDespesasEntradas}% da receita bruta.`;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -43,7 +52,11 @@ export function MonthlyComparisonCard({ data }: Props) {
               <span className="text-emerald-700 font-bold">{data.totalEntradasBRL}</span>
             </div>
             <div className="h-3 w-full rounded-full bg-slate-100 overflow-hidden">
-              <div className="h-full bg-emerald-500 rounded-full w-full" />
+              <div
+                className={`h-full bg-emerald-500 rounded-full transition-all duration-500 ${
+                  data.totalEntradasCentavos > 0 ? "w-full" : "w-0"
+                }`}
+              />
             </div>
           </div>
 
@@ -61,7 +74,7 @@ export function MonthlyComparisonCard({ data }: Props) {
               />
             </div>
             <span className="text-xs text-slate-500 mt-1 block">
-              Despesas consom {ratioDespesasEntradas}% da receita bruta.
+              {ratioMessage}
             </span>
           </div>
 
